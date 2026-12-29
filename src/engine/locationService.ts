@@ -52,13 +52,113 @@ function normalizeStateCode(code: string): string {
 }
 
 function normalizeQuery(text: string): string {
-  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/\u093C/g, '') // Strip Devanagari nukta (e.g. ज़ -> ज, फ़ -> फ)
+    .replace(/\u0901/g, '\u0902') // Normalize chandrabindu to anusvara
+    .replace(/\s+/g, ' ');
 }
+
+// Common Hindi & Hinglish city aliases so Devanagari searches always find the right city
+// even if a city's core row doesn't carry a Hindi spelling variant.
+const EXTRA_HINDI_CITY_ALIASES: Record<string, string> = {
+  'दिल्ली': 'Delhi',
+  'नई दिल्ली': 'New Delhi',
+  'दिलली': 'Delhi',
+  'मुंबई': 'Mumbai',
+  'बम्बई': 'Mumbai',
+  'बंबई': 'Mumbai',
+  'बंगलौर': 'Bengaluru',
+  'बेंगलुरु': 'Bengaluru',
+  'बैंगलोर': 'Bengaluru',
+  'बेंगलोर': 'Bengaluru',
+  'कलकत्ता': 'Kolkata',
+  'कोलकाता': 'Kolkata',
+  'मद्रास': 'Chennai',
+  'चेन्नई': 'Chennai',
+  'हैदराबाद': 'Hyderabad',
+  'अहमदाबाद': 'Ahmedabad',
+  'पुणे': 'Pune',
+  'पूना': 'Pune',
+  'सूरत': 'Surat',
+  'जयपुर': 'Jaipur',
+  'लखनऊ': 'Lucknow',
+  'कानपुर': 'Kanpur',
+  'नागपुर': 'Nagpur',
+  'इंदौर': 'Indore',
+  'इन्दौर': 'Indore',
+  'भोपाल': 'Bhopal',
+  'पटना': 'Patna',
+  'वडोदरा': 'Vadodara',
+  'बड़ौदा': 'Vadodara',
+  'वाराणसी': 'Varanasi',
+  'बनारस': 'Varanasi',
+  'काशी': 'Varanasi',
+  'प्रयागराज': 'Prayagraj',
+  'इलाहाबाद': 'Prayagraj',
+  'आगरा': 'Agra',
+  'मथुरा': 'Mathura',
+  'वृंदावन': 'Vrindavan',
+  'अयोध्या': 'Ayodhya',
+  'हरिद्वार': 'Haridwar',
+  'ऋषिकेश': 'Rishikesh',
+  'देहरादून': 'Dehradun',
+  'चंडीगढ़': 'Chandigarh',
+  'अमृतसर': 'Amritsar',
+  'लुधियाना': 'Ludhiana',
+  'जोधपुर': 'Jodhpur',
+  'उदयपुर': 'Udaipur',
+  'बीकानेर': 'Bikaner',
+  'बाड़मेर': 'Barmer',
+  'अजमेर': 'Ajmer',
+  'कोटा': 'Kota',
+  'अलवर': 'Alwar',
+  'नोएडा': 'Noida',
+  'गुरुग्राम': 'Gurugram',
+  'गुड़गांव': 'Gurugram',
+  'गाजियाबाद': 'Ghaziabad',
+  'फरीदाबाद': 'Faridabad',
+  'मेरठ': 'Meerut',
+  'ग्वालियर': 'Gwalior',
+  'जबलपुर': 'Jabalpur',
+  'उज्जैन': 'Ujjain',
+  'नासिक': 'Nashik',
+  'शिमला': 'Shimla',
+  'जम्मू': 'Jammu',
+  'श्रीनगर': 'Srinagar',
+  'रांची': 'Ranchi',
+  'रायपुर': 'Raipur',
+  'भुवनेश्वर': 'Bhubaneswar',
+  'गुवाहाटी': 'Guwahati',
+  'पुरी': 'Puri',
+  'द्वारका': 'Dwarka',
+  'सोमनाथ': 'Somnath',
+  'कोच्चि': 'Kochi',
+  'तिरुवनंतपुरम': 'Thiruvananthapuram',
+  'गोवा': 'Panaji',
+  'पणजी': 'Panaji',
+  'मैसूर': 'Mysuru',
+  'मदुरै': 'Madurai',
+  'विशाखापत्तनम': 'Visakhapatnam',
+  'तिरुपति': 'Tirupati',
+  'शिरडी': 'Shirdi',
+  'नांदेड': 'Nanded',
+  'गया': 'Gaya',
+  'बद्रीनाथ': 'Badrinath',
+  'केदारनाथ': 'Kedarnath',
+};
 
 function buildAliasMap(aliases: Record<string, string>): Map<string, string> {
   const map = new Map<string, string>();
   for (const [key, target] of Object.entries(aliases)) {
-    map.set(key.trim().toLowerCase(), target.trim());
+    map.set(normalizeQuery(key), target.trim());
+  }
+  for (const [key, target] of Object.entries(EXTRA_HINDI_CITY_ALIASES)) {
+    const normKey = normalizeQuery(key);
+    if (!map.has(normKey)) {
+      map.set(normKey, target);
+    }
   }
   return map;
 }
@@ -208,17 +308,17 @@ function scoreLocation(
   preferredState?: string
 ): number {
   const nameLower = loc.name.toLowerCase();
-  const hiLower = loc.nameHi?.toLowerCase() ?? '';
+  const hiNorm = loc.nameHi ? normalizeQuery(loc.nameHi) : '';
   const districtLower = loc.district?.toLowerCase() ?? '';
   const stateLower = loc.state?.toLowerCase() ?? '';
 
   let score = 0;
 
-  if (nameLower === q || hiLower === q) {
+  if (nameLower === q || (hiNorm && hiNorm === q)) {
     score = 1000;
   } else if (aliasExactTarget && nameLower === aliasExactTarget) {
     score = 980;
-  } else if (nameLower.startsWith(q) || hiLower.startsWith(q)) {
+  } else if (nameLower.startsWith(q) || (hiNorm && hiNorm.startsWith(q))) {
     score = 800;
   } else if (aliasPrefixTargets.has(nameLower)) {
     score = 720;
@@ -226,7 +326,7 @@ function scoreLocation(
     score = 620;
   } else if (districtLower.startsWith(q)) {
     score = 520;
-  } else if (nameLower.includes(q) || hiLower.includes(q)) {
+  } else if (nameLower.includes(q) || (hiNorm && hiNorm.includes(q))) {
     score = 420;
   } else if (districtLower.includes(q)) {
     score = 320;

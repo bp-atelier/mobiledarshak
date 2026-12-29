@@ -833,11 +833,11 @@ export function DayDetailSheet({
   if (inline) {
     return (
       <aside
-        className="rounded-2xl border overflow-y-auto"
+        className="rounded-2xl border overflow-hidden"
         style={{
-          backgroundColor: 'var(--bg)',
+          backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
-          maxHeight: 'calc(100dvh - 120px)',
+          boxShadow: 'var(--shadow-card)',
         }}
         aria-label={displayDateHeader}
       >

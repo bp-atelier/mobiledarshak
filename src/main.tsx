@@ -34,8 +34,29 @@ try {
   // Ignore storage restrictions.
 }
 
+// Track visits so the PWA install prompt never interrupts a first-time visitor.
+try {
+  const visitKey = 'mobiledarshak_visit_count';
+  const prevVisits = Number(localStorage.getItem(visitKey) || '0');
+  const nextVisits = (Number.isFinite(prevVisits) ? prevVisits : 0) + 1;
+  localStorage.setItem(visitKey, String(nextVisits));
+} catch {
+  // Ignore storage restrictions.
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
   </StrictMode>,
 );
+
+// Fade out the initial inline splash progress screen smoothly after hydration.
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    const splash = document.getElementById('md-splash');
+    if (splash) {
+      splash.classList.add('md-splash-hide');
+      window.setTimeout(() => splash.remove(), 340);
+    }
+  });
+});

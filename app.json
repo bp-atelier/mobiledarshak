@@ -1,0 +1,44 @@
+{
+  "slug": "mobiledarshak",
+  "name": {
+    "en": "Mobiledarshak",
+    "hi": "मोबाइलदर्शक"
+  },
+  "version": "v1.0.0",
+  "badge": {
+    "en": "New",
+    "hi": "नया"
+  },
+  "tags": [
+    "Offline-First",
+    "Lifestyle",
+    "Utilities",
+    "Panchang",
+    "Calendar",
+    "India",
+    "Hindi"
+  ],
+  "shortDesc": {
+    "en": "Offline, ad-free Indian Panchang & Kaaldarshak wall calendar with Hindi/English, 4,200+ cities, festivals, and family tithis.",
+    "hi": "ऑफ़लाइन, बिना ऐड वाला भारतीय पंचांग और कालदर्शक कैलेंडर — हिंदी/अंग्रेज़ी, 4,200+ शहर, त्योहार और पारिवारिक तिथियों के साथ।"
+  },
+  "releaseNotes": [
+    {
+      "version": "v1.0.0",
+      "date": "2026-12-29",
+      "notes": {
+        "en": "Initial public launch with fast splash progress loader, auto-detected Hindi language, Delhi default, improved Hindi search, mobile keyboard-safe city picker, live Sky Watch modal, balanced desktop Calendar view, and BP Atelier support.",
+        "hi": "पहला पब्लिक लॉन्च — तेज़ प्रोग्रेस लोडर, अपने-आप हिंदी पहचान, दिल्ली डिफ़ॉल्ट, बेहतर हिंदी खोज, मोबाइल कीबोर्ड-फ़्रेंडली सिटी पिकर, लाइव आकाश दर्शन मोडल, बेहतर डेस्कटॉप कैलेंडर और BP Atelier सपोर्ट के साथ।"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "text": {
+        "en": "Feels just like the classic wall calendar at home—except it runs 100% offline, opens fast on older phones, and never throws ads or rashifal popups at your parents.",
+        "hi": "बिल्कुल घर के पुराने दीवार कैलेंडर जैसा फ़ील — बस 100% ऑफ़लाइन चलता है, पुराने फ़ोन पर भी आराम से खुलता है, और दादा-दादी को कोई ऐड या राशिफल पॉपअप नहीं दिखाता।"
+      },
+      "author": "BP Atelier"
+    }
+  ]
+}

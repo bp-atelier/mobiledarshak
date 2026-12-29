@@ -142,17 +142,19 @@
     overflow-x: hidden;
   }
 
-  /* Subtle paper grain overlay in light mode only */
-  [data-theme="light"] body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    opacity: var(--paper-grain-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-    background-size: 180px 180px;
+  /* Subtle paper grain overlay on desktop fine pointers only (saves GPU on low-end phones) */
+  @media (min-width: 768px) and (pointer: fine) {
+    [data-theme="light"] body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: var(--paper-grain-opacity);
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 180px 180px;
+    }
   }
 
   button,
@@ -223,6 +225,12 @@
   transform: rotateY(180deg);
 }
 
+.flip-card.is-flipped .flip-front {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+
 .flip-face {
   width: 100%;
   backface-visibility: hidden;
@@ -231,10 +239,31 @@
 
 .flip-back {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
   transform: rotateY(180deg);
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  pointer-events: none;
+}
+
+.flip-card.is-flipped .flip-back {
+  position: relative;
+  pointer-events: auto;
+}
+
+/* Smooth non-blocking loading shimmer bar for lazy tab transitions */
+@keyframes mdTabProgress {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.md-tab-progress {
+  animation: mdTabProgress 1.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

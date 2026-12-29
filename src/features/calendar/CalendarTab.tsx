@@ -408,7 +408,7 @@ export function CalendarTab({
       </div>
 
       {/* Responsive Desktop Two-Pane Layout */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_390px] lg:gap-5 items-start">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_420px] xl:grid-cols-[minmax(0,1.35fr)_440px] lg:gap-6 items-start">
         {/* Left Pane: Kaaldarshak Flip Sheet */}
         <div className="space-y-3 min-w-0">
           {/* Multi-Era Wall Calendar Header Card with Seasonal SVG Banner */}
@@ -580,7 +580,7 @@ export function CalendarTab({
         </div>
 
         {/* Right Pane (Desktop `lg:`): Inline live Day Detail */}
-        <div className="hidden lg:block sticky top-16">
+        <div className="hidden lg:block min-w-0">
           <DayDetailSheet
             isOpen
             inline

@@ -6,6 +6,7 @@ import { DynamicMoonSVG } from '../visuals/DynamicMoonSVG';
 export interface TopBarProps {
   onOpenLocationPicker: () => void;
   onOpenSettings: () => void;
+  onOpenCelestial: () => void;
   /** Moon illumination percentage (0..100) for the live lunar icon */
   moonIllumination?: number;
   /** True during Shukla Paksha (waxing), false during Krishna Paksha (waning) */
@@ -17,6 +18,7 @@ export interface TopBarProps {
 export function TopBar({
   onOpenLocationPicker,
   onOpenSettings,
+  onOpenCelestial,
   moonIllumination = 52,
   isWaxing = true,
   moonLabel,
@@ -54,7 +56,7 @@ export function TopBar({
         paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
       }}
     >
-      <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 pb-2.5 sm:px-4">
+      <div className="mx-auto flex max-w-2xl lg:max-w-6xl items-center justify-between gap-2 px-3 pb-2.5 sm:px-4">
         {/* Left: Active Location Chip */}
         <button
           type="button"
@@ -74,13 +76,20 @@ export function TopBar({
 
         {/* Right: Dynamic Moon + EN/HI Toggle + Settings Gear */}
         <div className="flex shrink-0 items-center gap-1.5">
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-full border"
+          <button
+            type="button"
+            onClick={() => {
+              playTapTick(settings.soundHapticsEnabled);
+              triggerHaptic(6, settings.soundHapticsEnabled);
+              onOpenCelestial();
+            }}
+            aria-label={isHi ? 'सूर्य व चंद्र आकाश दर्शन खोलें' : 'Open Sun & Moon Sky Watch'}
+            className="flex h-9 w-9 items-center justify-center rounded-full border transition-transform active:scale-[0.95] cursor-pointer"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
             }}
-            title={moonLabel ?? (isHi ? 'आज की चंद्र कला' : "Today's moon phase")}
+            title={moonLabel ?? (isHi ? 'आकाश दर्शन: सूर्य व चंद्र' : 'Sky Watch: Sun & Moon')}
           >
             <DynamicMoonSVG
               illumination={moonIllumination}
@@ -88,7 +97,7 @@ export function TopBar({
               size={28}
               label={moonLabel}
             />
-          </div>
+          </button>
 
           <button
             type="button"

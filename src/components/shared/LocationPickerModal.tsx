@@ -347,6 +347,8 @@ export function LocationPickerModal({
     );
   };
 
+  const hasActiveSearch = query.trim().length > 0;
+
   return (
     <SafeAreaBottomSheet
       isOpen={isOpen}
@@ -354,6 +356,7 @@ export function LocationPickerModal({
       title={dict.locationPicker.title}
       subtitle={`${dict.locationPicker.currentLocation}: ${settings.location.name} (${formatCoordinates(settings.location.lat, settings.location.lon)})`}
       maxWidthClass="md:max-w-xl"
+      topAlignedOnMobile
     >
       <div className="space-y-4">
         {/* Search Input */}
@@ -369,6 +372,7 @@ export function LocationPickerModal({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={dict.locationPicker.searchPlaceholder}
             aria-label={dict.locationPicker.searchPlaceholder}
+            enterKeyHint="search"
             className="w-full rounded-xl pl-10 pr-10 py-2.5 text-sm border outline-none transition-colors"
             style={{
               backgroundColor: 'var(--bg)',
@@ -389,6 +393,9 @@ export function LocationPickerModal({
           )}
         </div>
 
+        {/* While typing, keep GPS/state controls hidden so results sit right under the search bar above the mobile keyboard */}
+        {!hasActiveSearch && (
+        <>
         {/* Tier 3: Exact GPS Button */}
         <div className="space-y-2.5">
           <button
@@ -570,6 +577,8 @@ export function LocationPickerModal({
             </p>
           )}
         </div>
+        </>
+        )}
 
         {/* Saved Custom GPS / Manual Locations */}
         {customLocations.length > 0 && !query.trim() && !selectedState && (

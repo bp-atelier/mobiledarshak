@@ -37,14 +37,145 @@
           if (elder === 'true') {
             docEl.dataset.elder = 'true';
           }
+
+          var isHi = false;
+          var savedRaw = localStorage.getItem('mobiledarshak_settings');
+          if (savedRaw) {
+            try {
+              var parsed = JSON.parse(savedRaw);
+              if (parsed && (parsed.lang === 'hi' || parsed.lang === 'en')) {
+                isHi = parsed.lang === 'hi';
+              }
+            } catch (_) {}
+          } else if (navigator.language && navigator.language.toLowerCase().indexOf('hi') === 0) {
+            isHi = true;
+          }
+          docEl.lang = isHi ? 'hi' : 'en';
+          window.__MD_BOOT_LANG__ = isHi ? 'hi' : 'en';
         } catch (e) {
           document.documentElement.dataset.theme = 'light';
           document.documentElement.style.backgroundColor = '#FAF6EE';
         }
       })();
     </script>
+    <style>
+      #md-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        padding: 24px;
+        text-align: center;
+        background-color: #FAF6EE;
+        color: #221C15;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        transition: opacity 280ms ease, visibility 280ms ease;
+      }
+      html[data-theme="dark"] #md-splash {
+        background-color: #0B1020;
+        color: #F4EFE6;
+      }
+      #md-splash.md-splash-hide {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .md-splash-mark {
+        width: 72px;
+        height: 72px;
+        border-radius: 20px;
+        background: linear-gradient(145deg, #C84B31, #D98A1A);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 12px 28px -8px rgba(200, 75, 49, 0.4);
+        animation: mdPulse 2s ease-in-out infinite;
+      }
+      html[data-theme="dark"] .md-splash-mark {
+        background: linear-gradient(145deg, #E5B95C, #F08A5D);
+        box-shadow: 0 12px 30px -8px rgba(229, 185, 92, 0.35);
+      }
+      .md-splash-title {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin: 0;
+      }
+      .md-splash-sub {
+        font-size: 13px;
+        opacity: 0.72;
+        margin: 4px 0 0;
+      }
+      .md-splash-track {
+        width: min(240px, 72vw);
+        height: 6px;
+        border-radius: 999px;
+        background: rgba(130, 115, 94, 0.22);
+        overflow: hidden;
+        position: relative;
+      }
+      html[data-theme="dark"] .md-splash-track {
+        background: rgba(140, 150, 184, 0.22);
+      }
+      .md-splash-bar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 12%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #C84B31, #D98A1A);
+        animation: mdFill 4.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      html[data-theme="dark"] .md-splash-bar {
+        background: linear-gradient(90deg, #E5B95C, #F08A5D);
+      }
+      @keyframes mdFill {
+        0% { width: 8%; }
+        25% { width: 38%; }
+        55% { width: 64%; }
+        80% { width: 82%; }
+        100% { width: 92%; }
+      }
+      @keyframes mdPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.04); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .md-splash-mark { animation: none; }
+        .md-splash-bar { width: 65%; animation: none; }
+      }
+    </style>
   </head>
   <body>
+    <div id="md-splash" role="status" aria-live="polite" aria-label="Loading Mobiledarshak">
+      <div class="md-splash-mark" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="14" stroke="#FFFDF9" stroke-width="2" stroke-opacity="0.45" />
+          <path d="M24.5 11.5a9.5 9.5 0 1 0 4.8 15.6A7.8 7.8 0 1 1 24.5 11.5Z" fill="#FFFDF9" />
+          <circle cx="27.5" cy="12.5" r="2.1" fill="#FFFDF9" />
+        </svg>
+      </div>
+      <div>
+        <p class="md-splash-title" id="md-splash-title">Mobiledarshak</p>
+        <p class="md-splash-sub" id="md-splash-sub">Preparing your offline Panchang…</p>
+      </div>
+      <div class="md-splash-track" aria-hidden="true">
+        <div class="md-splash-bar"></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        if (window.__MD_BOOT_LANG__ === 'hi') {
+          var t = document.getElementById('md-splash-title');
+          var s = document.getElementById('md-splash-sub');
+          if (t) t.textContent = 'मोबाइलदर्शक';
+          if (s) s.textContent = 'आपका ऑफ़लाइन पंचांग तैयार हो रहा है…';
+        }
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

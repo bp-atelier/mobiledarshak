@@ -1,4 +1,4 @@
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
 // Ref-counted scroll lock so nested sheets/modals never unlock scroll prematurely.
@@ -33,12 +33,14 @@ export interface SafeAreaBottomSheetProps {
   children: ReactNode;
   /** Optional aria-label when no visible title is supplied */
   ariaLabel?: string;
+  /** Pin sheet near the top on mobile so software keyboard never hides inputs or live results */
+  topAlignedOnMobile?: boolean;
 }
 
 /**
  * Reusable accessible bottom sheet on mobile (`< md`) and centered modal on desktop (`>= md`).
  * Includes backdrop tap-to-close, Escape close, ref-counted body scroll lock,
- * drag handle indicator, and safe-area bottom inset padding.
+ * drag handle indicator, visualViewport keyboard awareness, and safe-area bottom inset padding.
  */
 export function SafeAreaBottomSheet({
   isOpen,
@@ -50,8 +52,10 @@ export function SafeAreaBottomSheet({
   headerRight,
   children,
   ariaLabel,
+  topAlignedOnMobile = false,
 }: SafeAreaBottomSheetProps) {
   const titleId = useId();
+  const [viewportStyle, setViewportStyle] = useState<{ maxHeight?: string; top?: string }>({});
 
   useEffect(() => {
     if (!isOpen) return;
@@ -64,18 +68,48 @@ export function SafeAreaBottomSheet({
       }
     };
 
+    const updateViewport = () => {
+      if (!topAlignedOnMobile || typeof window === 'undefined') {
+        setViewportStyle({});
+        return;
+      }
+      const vv = window.visualViewport;
+      if (vv && window.innerWidth < 768) {
+        setViewportStyle({
+          maxHeight: `${Math.max(240, Math.floor(vv.height - 16))}px`,
+          top: `${Math.max(0, Math.floor(vv.offsetTop))}px`,
+        });
+      } else {
+        setViewportStyle({});
+      }
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    if (vv && topAlignedOnMobile) {
+      vv.addEventListener('resize', updateViewport);
+      vv.addEventListener('scroll', updateViewport);
+    }
+
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      if (vv && topAlignedOnMobile) {
+        vv.removeEventListener('resize', updateViewport);
+        vv.removeEventListener('scroll', updateViewport);
+      }
       unlockBodyScroll();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, topAlignedOnMobile]);
 
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6"
+      className={`fixed inset-0 z-50 flex ${
+        topAlignedOnMobile ? 'items-start pt-2 px-2 md:p-6' : 'items-end'
+      } md:items-center justify-center md:p-6`}
+      style={viewportStyle.top ? { top: viewportStyle.top } : undefined}
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? titleId : undefined}
@@ -97,13 +131,16 @@ export function SafeAreaBottomSheet({
 
       {/* Sheet / Modal surface */}
       <div
-        className={`relative z-10 flex flex-col w-full ${maxWidthClass} max-h-[90dvh] rounded-t-3xl md:rounded-3xl border overflow-hidden`}
+        className={`relative z-10 flex flex-col w-full ${maxWidthClass} ${
+          topAlignedOnMobile ? 'rounded-2xl md:rounded-3xl' : 'rounded-t-3xl md:rounded-3xl'
+        } border overflow-hidden`}
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
           color: 'var(--ink)',
           boxShadow: 'var(--shadow-sheet)',
           overscrollBehaviorY: 'contain',
+          maxHeight: viewportStyle.maxHeight ?? '90dvh',
         }}
       >
         {/* Subtle drag handle on mobile */}

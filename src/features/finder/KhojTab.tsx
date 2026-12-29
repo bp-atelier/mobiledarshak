@@ -47,6 +47,56 @@ type VratFilter =
   | 'purnima_amavasya'
   | 'sankranti';
 
+function normalizeSearchText(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/\u093C/g, '') // Strip Devanagari nukta
+    .replace(/\u0901/g, '\u0902') // Normalize chandrabindu -> anusvara
+    .replace(/\s+/g, ' ');
+}
+
+// Common Hindi / Hinglish festival & vrat search synonyms so users always find matches
+const SEARCH_SYNONYMS: ReadonlyArray<ReadonlyArray<string>> = [
+  ['diwali', 'deepavali', 'dipawali', 'दीवाली', 'दिवाली', 'दीपावली', 'लक्ष्मी'],
+  ['ekadashi', 'ekadasi', 'gyaras', 'एकादशी', 'ग्यारस'],
+  ['pradosh', 'pradosham', 'प्रदोष'],
+  ['sankashti', 'chaturthi', 'chauth', 'संकष्टी', 'चतुर्थी', 'चौथ', 'गणेश'],
+  ['purnima', 'poornima', 'punam', 'पूर्णिमा', 'पूनम'],
+  ['amavasya', 'amavas', 'amawashya', 'अमावस्या', 'अमावस'],
+  ['sankranti', 'makar', 'संक्रांति', 'संक्रान्त', 'मकर'],
+  ['holi', 'holika', 'dhulandi', 'होली', 'होलिका', 'धुलंडी'],
+  ['navratri', 'navaratri', 'durga', 'नवरात्रि', 'नवरात्र', 'दुर्गा'],
+  ['shivratri', 'mahashivratri', 'shivaratri', 'शिवरात्रि', 'महाशिवरात्रि', 'शिव'],
+  ['janmashtami', 'krishna', 'जन्माष्टमी', 'कृष्ण'],
+  ['raksha', 'rakhi', 'रक्षाबंधन', 'राखी'],
+  ['dussehra', 'vijayadashami', 'dashami', 'दशहरा', 'विजयादशमी'],
+  ['chhath', 'chath', 'छठ'],
+  ['karwa', 'karva', 'करवा', 'करवाचौथ'],
+  ['teej', 'तीज'],
+  ['ram navami', 'ramnavami', 'राम नवमी', 'रामनवमी'],
+  ['hanuman', 'हनुमान'],
+  ['ganesh', 'ganpati', 'vinayaka', 'गणेश', 'गणपति', 'विनायक'],
+  ['pongal', 'पोंगल'],
+  ['onam', 'ओणम'],
+  ['baisakhi', 'vaisakhi', 'बैसाखी', 'वैसाखी'],
+  ['guru', 'गुरु', 'पूर्णिमा'],
+  ['dhanteras', 'धनतेरस'],
+  ['bhai dooj', 'bhaidooj', 'भाई दूज', 'भाईदूज'],
+];
+
+function expandSearchTerms(query: string): string[] {
+  const norm = normalizeSearchText(query);
+  if (!norm) return [];
+  const terms = new Set<string>([norm]);
+  for (const group of SEARCH_SYNONYMS) {
+    if (group.some((tok) => norm.includes(normalizeSearchText(tok)) || normalizeSearchText(tok).includes(norm))) {
+      for (const tok of group) terms.add(normalizeSearchText(tok));
+    }
+  }
+  return Array.from(terms);
+}
+
 function getTodayIso(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -171,19 +221,17 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
       settings.location,
       settings.lunarSystem,
     );
-    const q = vratSearch.trim().toLowerCase();
+    const qNorm = normalizeSearchText(vratSearch);
+    const expandedTerms = expandSearchTerms(vratSearch);
     return raw.filter((item) => {
       if (vratFilter === 'purnima_amavasya') {
         if (item.category !== 'purnima' && item.category !== 'amavasya') return false;
       } else if (vratFilter !== 'all' && item.category !== vratFilter) {
         return false;
       }
-      if (q) {
-        return (
-          item.nameEn.toLowerCase().includes(q) ||
-          item.nameHi.toLowerCase().includes(q) ||
-          item.isoDate.includes(q)
-        );
+      if (qNorm) {
+        const hay = normalizeSearchText(`${item.nameEn} ${item.nameHi} ${item.category} ${item.isoDate}`);
+        return expandedTerms.some((term) => hay.includes(term));
       }
       return true;
     });

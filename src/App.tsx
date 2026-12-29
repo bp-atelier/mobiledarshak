@@ -1,4 +1,4 @@
-import { Component, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useMemo, useState, useTransition, type ReactNode } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { BottomNav } from './components/layout/BottomNav';
 import { SettingsDrawer } from './components/layout/SettingsDrawer';
@@ -6,15 +6,39 @@ import { TopBar } from './components/layout/TopBar';
 import { InstallPromptSheet } from './components/pwa/InstallPromptSheet';
 import { UpdateToast } from './components/pwa/UpdateToast';
 import { AboutModal } from './components/shared/AboutModal';
+import { CelestialModal } from './components/shared/CelestialModal';
 import { LocationPickerModal } from './components/shared/LocationPickerModal';
 import { ShareCardModal } from './components/shared/ShareCardModal';
 import { getDayPanchang } from './engine/panchangService';
 import { CalendarTab } from './features/calendar/CalendarTab';
-import { KhojTab } from './features/finder/KhojTab';
-import { ApneDinTab } from './features/personal/ApneDinTab';
-import { AajTab } from './features/today/AajTab';
 import { getSettingsSnapshot, useSettings } from './store/useSettingsStore';
 import type { AppTab, DayPanchangSummary } from './types';
+
+// Lazy-load secondary tabs so first load on low-end phones parses far less JS upfront.
+const AajTab = lazy(() => import('./features/today/AajTab').then((m) => ({ default: m.AajTab })));
+const KhojTab = lazy(() => import('./features/finder/KhojTab').then((m) => ({ default: m.KhojTab })));
+const ApneDinTab = lazy(() =>
+  import('./features/personal/ApneDinTab').then((m) => ({ default: m.ApneDinTab })),
+);
+
+function TabLoadingFallback({ isHi }: { isHi: boolean }) {
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-12 text-center" role="status" aria-live="polite">
+      <div
+        className="mx-auto h-1.5 w-40 overflow-hidden rounded-full"
+        style={{ backgroundColor: 'var(--border)' }}
+      >
+        <div
+          className="md-tab-progress h-full w-1/2 rounded-full"
+          style={{ backgroundColor: 'var(--accent)' }}
+        />
+      </div>
+      <p className="mt-3 text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+        {isHi ? 'खुल रहा है…' : 'Loading view…'}
+      </p>
+    </div>
+  );
+}
 
 function getTodayIsoForOffset(tzOffsetMin: number): string {
   const shifted = new Date(Date.now() + tzOffsetMin * 60_000);
@@ -108,17 +132,27 @@ export default function App() {
   // Global overlays & sheets
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [celestialOpen, setCelestialOpen] = useState(false);
   const [installPromptOpen, setInstallPromptOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [shareState, setShareState] = useState<ShareCardState | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const bumpRefresh = useCallback(() => {
     setRefreshTick((t) => t + 1);
   }, []);
 
+  const handleSelectTab = useCallback((nextTab: AppTab) => {
+    startTransition(() => {
+      setActiveTab(nextTab);
+    });
+  }, []);
+
   const jumpToCalendarDate = useCallback((isoDate: string) => {
-    setSelectedDate(isoDate);
-    setActiveTab('calendar');
+    startTransition(() => {
+      setSelectedDate(isoDate);
+      setActiveTab('calendar');
+    });
   }, []);
 
   const handleOpenShareCard = useCallback(
@@ -164,10 +198,24 @@ export default function App() {
       <TopBar
         onOpenLocationPicker={() => setLocationPickerOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenCelestial={() => setCelestialOpen(true)}
         moonIllumination={moonIllumination}
         isWaxing={isWaxing}
         moonLabel={moonLabel}
       />
+
+      {/* Non-blocking thin progress bar during tab transitions */}
+      {isPending && (
+        <div
+          className="fixed top-0 left-0 right-0 z-40 h-0.5 overflow-hidden pointer-events-none"
+          style={{ backgroundColor: 'var(--border)' }}
+        >
+          <div
+            className="md-tab-progress h-full w-1/2"
+            style={{ backgroundColor: 'var(--accent)' }}
+          />
+        </div>
+      )}
 
       {/* Responsive Main Shell */}
       <main
@@ -179,42 +227,44 @@ export default function App() {
         }}
       >
         <TabErrorBoundary resetKey={`${activeTab}-${selectedDate}-${refreshTick}`} lang={settings.lang}>
-          {activeTab === 'calendar' && (
-            <CalendarTab
-              selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
-              onOpenShareCard={handleOpenShareCard}
-              onOpenLocationPicker={() => setLocationPickerOpen(true)}
-              onDataChanged={bumpRefresh}
-              refreshTick={refreshTick}
-            />
-          )}
+          <Suspense fallback={<TabLoadingFallback isHi={settings.lang === 'hi'} />}>
+            {activeTab === 'calendar' && (
+              <CalendarTab
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onOpenShareCard={handleOpenShareCard}
+                onOpenLocationPicker={() => setLocationPickerOpen(true)}
+                onDataChanged={bumpRefresh}
+                refreshTick={refreshTick}
+              />
+            )}
 
-          {activeTab === 'today' && (
-            <AajTab
-              onOpenShareCard={handleOpenShareCard}
-              onSelectDate={jumpToCalendarDate}
-              onOpenLocationPicker={() => setLocationPickerOpen(true)}
-              refreshTick={refreshTick}
-            />
-          )}
+            {activeTab === 'today' && (
+              <AajTab
+                onOpenShareCard={handleOpenShareCard}
+                onSelectDate={jumpToCalendarDate}
+                onOpenLocationPicker={() => setLocationPickerOpen(true)}
+                refreshTick={refreshTick}
+              />
+            )}
 
-          {activeTab === 'finder' && (
-            <KhojTab onSelectDate={jumpToCalendarDate} onDataChanged={bumpRefresh} />
-          )}
+            {activeTab === 'finder' && (
+              <KhojTab onSelectDate={jumpToCalendarDate} onDataChanged={bumpRefresh} />
+            )}
 
-          {activeTab === 'personal' && (
-            <ApneDinTab
-              onSelectDate={jumpToCalendarDate}
-              onDataChanged={bumpRefresh}
-              refreshTick={refreshTick}
-            />
-          )}
+            {activeTab === 'personal' && (
+              <ApneDinTab
+                onSelectDate={jumpToCalendarDate}
+                onDataChanged={bumpRefresh}
+                refreshTick={refreshTick}
+              />
+            )}
+          </Suspense>
         </TabErrorBoundary>
       </main>
 
       {/* Persistent 4-Tab Bottom Navigation */}
-      <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+      <BottomNav activeTab={activeTab} onSelectTab={handleSelectTab} />
 
       {/* Global Drawers, Modals & PWA Overlays */}
       <SettingsDrawer
@@ -229,6 +279,13 @@ export default function App() {
         isOpen={locationPickerOpen}
         onClose={() => setLocationPickerOpen(false)}
         onLocationSelected={bumpRefresh}
+      />
+
+      <CelestialModal
+        isOpen={celestialOpen}
+        onClose={() => setCelestialOpen(false)}
+        summary={todaySummary}
+        todayIso={todayIso}
       />
 
       {shareState && (

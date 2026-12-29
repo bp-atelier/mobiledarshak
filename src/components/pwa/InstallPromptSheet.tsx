@@ -29,9 +29,25 @@ export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPrompt
       setAutoVisible(false);
       return;
     }
+
+    // Never frustrate users immediately on their first visit — wait until at least
+    // the 3rd visit and 60s of active browsing before gently suggesting installation.
+    const VISIT_KEY = 'mobiledarshak_visit_count';
+    let visits = 1;
+    try {
+      const prev = Number(localStorage.getItem(VISIT_KEY) || '0');
+      visits = Number.isFinite(prev) ? prev : 0;
+    } catch {
+      visits = 0;
+    }
+
+    if (visits < 3) {
+      return;
+    }
+
     const timer = window.setTimeout(() => {
       setAutoVisible(true);
-    }, 2500);
+    }, 60_000);
     return () => {
       window.clearTimeout(timer);
     };

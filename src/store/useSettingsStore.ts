@@ -38,10 +38,24 @@ function detectInitialElderMode(): boolean {
   return false;
 }
 
+function detectInitialLang(): 'en' | 'hi' {
+  if (typeof navigator !== 'undefined') {
+    const candidates = Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language];
+    for (const entry of candidates) {
+      if (typeof entry === 'string' && entry.trim().toLowerCase().startsWith('hi')) {
+        return 'hi';
+      }
+    }
+  }
+  return 'en';
+}
+
 function createDefaultSettings(): SettingsState {
   return {
     theme: detectInitialTheme(),
-    lang: 'en',
+    lang: detectInitialLang(),
     numerals: 'latin',
     elderMode: detectInitialElderMode(),
     startOnToday: false,
