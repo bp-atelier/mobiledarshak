@@ -1,0 +1,275 @@
+@import "tailwindcss";
+
+/* ─── Self-hosted Offline Fonts (variable WOFF2, 169 KB total) ─────────────── */
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-var.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/plus-jakarta-sans-latin-ext-var.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-var.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+/* ─── Design Tokens: Paper & Ink Kaaldarshak (Light) ───────────────────────── */
+:root,
+[data-theme="light"] {
+  --bg: #faf6ee;
+  --surface: #fffdf9;
+  --surface-elevated: #ffffff;
+  --surface-muted: #f2ebdd;
+  --border: #eae0cf;
+  --border-strong: #d5c5a9;
+
+  --ink: #221c15;
+  --ink-secondary: #5c5040;
+  --ink-muted: #82735e;
+  --text: var(--ink);
+  --text-secondary: var(--ink-secondary);
+  --text-muted: var(--ink-muted);
+
+  --accent: #c84b31;
+  --accent-soft: #faeae5;
+  --marigold: #d98a1a;
+  --marigold-soft: #fdf2dc;
+  --auspicious: #1e7e5a;
+  --auspicious-soft: #e3f4ec;
+  --caution: #b83b3b;
+  --caution-soft: #fbe8e8;
+
+  --shadow-card: 0 2px 10px -2px rgba(62, 42, 18, 0.08), 0 1px 3px rgba(62, 42, 18, 0.05);
+  --shadow-sheet: 0 -8px 32px rgba(42, 28, 12, 0.14);
+  --paper-grain-opacity: 0.035;
+  --touch-min: 44px;
+  color-scheme: light;
+}
+
+/* ─── Design Tokens: Jantar Mantar Celestial (Dark) ────────────────────────── */
+[data-theme="dark"] {
+  --bg: #0b1020;
+  --surface: #141b33;
+  --surface-elevated: #1b2442;
+  --surface-muted: #10162a;
+  --border: #2b3556;
+  --border-strong: #3d4b78;
+
+  --ink: #f4efe6;
+  --ink-secondary: #c4c9dc;
+  --ink-muted: #8c96b8;
+  --text: var(--ink);
+  --text-secondary: var(--ink-secondary);
+  --text-muted: var(--ink-muted);
+
+  --accent: #e5b95c;
+  --accent-soft: rgba(229, 185, 92, 0.14);
+  --marigold: #f08a5d;
+  --marigold-soft: rgba(240, 138, 93, 0.15);
+  --auspicious: #3dd598;
+  --auspicious-soft: rgba(61, 213, 152, 0.14);
+  --caution: #f26b6b;
+  --caution-soft: rgba(242, 107, 107, 0.15);
+
+  --shadow-card: 0 4px 18px -4px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 -10px 36px rgba(0, 0, 0, 0.55);
+  --paper-grain-opacity: 0;
+  --touch-min: 44px;
+  color-scheme: dark;
+}
+
+/* ─── Elder Mode (Accessibility & High Contrast) ───────────────────────────── */
+[data-elder="true"] {
+  font-size: 125%;
+  --touch-min: 56px;
+}
+[data-elder="true"][data-theme="light"] {
+  --ink: #110d09;
+  --ink-secondary: #332a20;
+  --ink-muted: #524535;
+  --border: #c5b496;
+  --border-strong: #96815d;
+  --accent: #a6321a;
+}
+[data-elder="true"][data-theme="dark"] {
+  --ink: #ffffff;
+  --ink-secondary: #e2e6f3;
+  --ink-muted: #b6c0de;
+  --border: #4d5d8f;
+  --border-strong: #7285bf;
+  --accent: #f3ca6e;
+}
+[data-elder="true"] button,
+[data-elder="true"] a,
+[data-elder="true"] select,
+[data-elder="true"] input[type="checkbox"],
+[data-elder="true"] [role="button"] {
+  min-height: 56px;
+}
+
+/* ─── Base & Mobile Ergonomics ─────────────────────────────────────────────── */
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    background-color: var(--bg);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: contain;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-feature-settings: "kern" 1, "liga" 1;
+    overscroll-behavior-y: contain;
+    overflow-x: hidden;
+  }
+
+  /* Subtle paper grain overlay in light mode only */
+  [data-theme="light"] body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    opacity: var(--paper-grain-opacity);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-size: 180px 180px;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* ─── Utility Classes ──────────────────────────────────────────────────────── */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.h-screen-dvh {
+  height: 100dvh;
+}
+.min-h-screen-dvh {
+  min-height: 100dvh;
+}
+
+/* Safe-area inset helpers */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pl-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+}
+.pr-safe {
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.px-safe {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.py-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Devanagari-tuned typography helper */
+.font-deva {
+  font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+/* ─── Kaaldarshak 3D Calendar Sheet Flip ───────────────────────────────────── */
+.flip-scene {
+  perspective: 1400px;
+  position: relative;
+}
+
+.flip-card {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  width: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-card {
+    transform-style: flat;
+    transition: none;
+  }
+  .flip-card.is-flipped {
+    transform: none;
+  }
+  .flip-face {
+    transition: opacity 180ms ease;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+  .flip-back {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .flip-card.is-flipped .flip-front {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .flip-card.is-flipped .flip-back {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ─── Subtle Scrollbar Styling ─────────────────────────────────────────────── */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

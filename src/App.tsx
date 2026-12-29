@@ -1,0 +1,254 @@
+import { Component, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { BottomNav } from './components/layout/BottomNav';
+import { SettingsDrawer } from './components/layout/SettingsDrawer';
+import { TopBar } from './components/layout/TopBar';
+import { InstallPromptSheet } from './components/pwa/InstallPromptSheet';
+import { UpdateToast } from './components/pwa/UpdateToast';
+import { AboutModal } from './components/shared/AboutModal';
+import { LocationPickerModal } from './components/shared/LocationPickerModal';
+import { ShareCardModal } from './components/shared/ShareCardModal';
+import { getDayPanchang } from './engine/panchangService';
+import { CalendarTab } from './features/calendar/CalendarTab';
+import { KhojTab } from './features/finder/KhojTab';
+import { ApneDinTab } from './features/personal/ApneDinTab';
+import { AajTab } from './features/today/AajTab';
+import { getSettingsSnapshot, useSettings } from './store/useSettingsStore';
+import type { AppTab, DayPanchangSummary } from './types';
+
+function getTodayIsoForOffset(tzOffsetMin: number): string {
+  const shifted = new Date(Date.now() + tzOffsetMin * 60_000);
+  const y = shifted.getUTCFullYear();
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+interface ShareCardState {
+  summary: DayPanchangSummary;
+  festivalNameEn?: string;
+  festivalNameHi?: string;
+}
+
+interface TabErrorBoundaryProps {
+  resetKey: string;
+  lang: 'en' | 'hi';
+  children: ReactNode;
+}
+
+interface TabErrorBoundaryState {
+  hasError: boolean;
+}
+
+class TabErrorBoundary extends Component<TabErrorBoundaryProps, TabErrorBoundaryState> {
+  state: TabErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): TabErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: TabErrorBoundaryProps): void {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  componentDidCatch(): void {
+    // Error handled gracefully by fallback UI.
+  }
+
+  render() {
+    if (!this.state.hasError) return this.props.children;
+
+    const isHi = this.props.lang === 'hi';
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-6 py-16 text-center">
+        <span
+          className="flex h-12 w-12 items-center justify-center rounded-full"
+          style={{ backgroundColor: 'var(--caution-soft)', color: 'var(--caution)' }}
+        >
+          <AlertTriangle className="h-6 w-6" />
+        </span>
+        <h2 className="mt-4 text-base font-bold" style={{ color: 'var(--ink)' }}>
+          {isHi ? 'इस दृश्य को लोड करने में समस्या हुई' : 'Unable to load this view'}
+        </h2>
+        <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+          {isHi
+            ? 'आपका सहेजा गया डेटा सुरक्षित है। कृपया पुनः प्रयास करें।'
+            : 'Your saved data is safe on this device. Please try again.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => this.setState({ hasError: false })}
+          className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 text-sm font-semibold"
+          style={{ backgroundColor: 'var(--accent)', color: 'var(--surface)' }}
+        >
+          <RotateCcw className="h-4 w-4" />
+          <span>{isHi ? 'पुनः प्रयास करें' : 'Try again'}</span>
+        </button>
+      </div>
+    );
+  }
+}
+
+export default function App() {
+  const { settings } = useSettings();
+  const todayIso = useMemo(
+    () => getTodayIsoForOffset(settings.location.tzOffsetMin),
+    [settings.location.tzOffsetMin],
+  );
+
+  // State-based tab routing (100% static-host & subpath safe, zero pushState).
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    getSettingsSnapshot().startOnToday ? 'today' : 'calendar',
+  );
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
+  const [refreshTick, setRefreshTick] = useState<number>(0);
+
+  // Global overlays & sheets
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [installPromptOpen, setInstallPromptOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [shareState, setShareState] = useState<ShareCardState | null>(null);
+
+  const bumpRefresh = useCallback(() => {
+    setRefreshTick((t) => t + 1);
+  }, []);
+
+  const jumpToCalendarDate = useCallback((isoDate: string) => {
+    setSelectedDate(isoDate);
+    setActiveTab('calendar');
+  }, []);
+
+  const handleOpenShareCard = useCallback(
+    (summary: DayPanchangSummary, festivalNameEn?: string, festivalNameHi?: string) => {
+      setShareState({ summary, festivalNameEn, festivalNameHi });
+    },
+    [],
+  );
+
+  // Today's summary powers the live lunar icon in the persistent TopBar.
+  const todaySummary = useMemo(() => {
+    try {
+      return getDayPanchang(todayIso, settings.location, {
+        lunarSystem: settings.lunarSystem,
+        hijriOffset: settings.hijriOffset,
+      });
+    } catch {
+      return null;
+    }
+  }, [todayIso, settings.location, settings.lunarSystem, settings.hijriOffset]);
+
+  const rawIllum = todaySummary?.moonIllumination;
+  const moonIllumination =
+    typeof rawIllum === 'number' && Number.isFinite(rawIllum)
+      ? rawIllum <= 1
+        ? Math.round(rawIllum * 100)
+        : Math.round(rawIllum)
+      : 52;
+  const isWaxing = todaySummary ? todaySummary.paksha === 'shukla' : true;
+  const moonLabel = todaySummary
+    ? `${settings.lang === 'hi' ? todaySummary.tithi.nameHi : todaySummary.tithi.name} (${moonIllumination}%)`
+    : undefined;
+
+  return (
+    <div
+      className="flex min-h-[100dvh] flex-col"
+      style={{
+        backgroundColor: 'var(--bg)',
+        color: 'var(--ink)',
+      }}
+    >
+      {/* Persistent Top Header */}
+      <TopBar
+        onOpenLocationPicker={() => setLocationPickerOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        moonIllumination={moonIllumination}
+        isWaxing={isWaxing}
+        moonLabel={moonLabel}
+      />
+
+      {/* Responsive Main Shell */}
+      <main
+        className={`mx-auto w-full flex-1 px-safe ${
+          activeTab === 'calendar' ? 'max-w-2xl lg:max-w-6xl' : 'max-w-2xl'
+        }`}
+        style={{
+          paddingBottom: 'calc(76px + env(safe-area-inset-bottom, 0px))',
+        }}
+      >
+        <TabErrorBoundary resetKey={`${activeTab}-${selectedDate}-${refreshTick}`} lang={settings.lang}>
+          {activeTab === 'calendar' && (
+            <CalendarTab
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              onOpenShareCard={handleOpenShareCard}
+              onOpenLocationPicker={() => setLocationPickerOpen(true)}
+              onDataChanged={bumpRefresh}
+              refreshTick={refreshTick}
+            />
+          )}
+
+          {activeTab === 'today' && (
+            <AajTab
+              onOpenShareCard={handleOpenShareCard}
+              onSelectDate={jumpToCalendarDate}
+              onOpenLocationPicker={() => setLocationPickerOpen(true)}
+              refreshTick={refreshTick}
+            />
+          )}
+
+          {activeTab === 'finder' && (
+            <KhojTab onSelectDate={jumpToCalendarDate} onDataChanged={bumpRefresh} />
+          )}
+
+          {activeTab === 'personal' && (
+            <ApneDinTab
+              onSelectDate={jumpToCalendarDate}
+              onDataChanged={bumpRefresh}
+              refreshTick={refreshTick}
+            />
+          )}
+        </TabErrorBoundary>
+      </main>
+
+      {/* Persistent 4-Tab Bottom Navigation */}
+      <BottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
+
+      {/* Global Drawers, Modals & PWA Overlays */}
+      <SettingsDrawer
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenLocationPicker={() => setLocationPickerOpen(true)}
+        onOpenInstallPrompt={() => setInstallPromptOpen(true)}
+        onOpenAbout={() => setAboutOpen(true)}
+      />
+
+      <LocationPickerModal
+        isOpen={locationPickerOpen}
+        onClose={() => setLocationPickerOpen(false)}
+        onLocationSelected={bumpRefresh}
+      />
+
+      {shareState && (
+        <ShareCardModal
+          isOpen={true}
+          onClose={() => setShareState(null)}
+          summary={shareState.summary}
+          festivalNameEn={shareState.festivalNameEn}
+          festivalNameHi={shareState.festivalNameHi}
+        />
+      )}
+
+      <InstallPromptSheet
+        forceOpen={installPromptOpen}
+        onClose={() => setInstallPromptOpen(false)}
+      />
+
+      <AboutModal isOpen={aboutOpen} onClose={() => setAboutOpen(false)} />
+
+      <UpdateToast />
+    </div>
+  );
+}

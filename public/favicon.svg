@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF9F2"/>
+      <stop offset="100%" stop-color="#F2E7D3"/>
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F0A830"/>
+      <stop offset="100%" stop-color="#D98A1A"/>
+    </linearGradient>
+    <linearGradient id="vermilionGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4573B"/>
+      <stop offset="100%" stop-color="#B83E25"/>
+    </linearGradient>
+    <mask id="crescentMask">
+      <rect width="512" height="512" fill="white"/>
+      <circle cx="288" cy="190" r="62" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- Cream Rounded Background -->
+  <rect x="0" y="0" width="512" height="512" rx="108" fill="url(#bgGrad)"/>
+
+  <!-- Subtle outer ornamental almanac ring -->
+  <circle cx="256" cy="256" r="206" fill="none" stroke="#E2D1B3" stroke-width="4"/>
+  <circle cx="256" cy="256" r="192" fill="none" stroke="#D98A1A" stroke-width="2" stroke-opacity="0.45"/>
+
+  <!-- Sun rays behind top motif -->
+  <g stroke="url(#sunGrad)" stroke-width="14" stroke-linecap="round">
+    <line x1="256" y1="82" x2="256" y2="108"/>
+    <line x1="180" y1="102" x2="194" y2="124"/>
+    <line x1="332" y1="102" x2="318" y2="124"/>
+    <line x1="126" y1="154" x2="148" y2="168"/>
+    <line x1="386" y1="154" x2="364" y2="168"/>
+    <line x1="104" y1="220" x2="130" y2="220"/>
+    <line x1="408" y1="220" x2="382" y2="220"/>
+  </g>
+
+  <!-- Warm gold sun disc (partial solar aura) -->
+  <circle cx="256" cy="204" r="88" fill="#D98A1A" fill-opacity="0.16"/>
+
+  <!-- Stylized Kaaldarshak calendar plaque -->
+  <rect x="148" y="302" width="216" height="110" rx="22" fill="#FFFDF9" stroke="#C84B31" stroke-width="10"/>
+  <path d="M148 324 C148 312 158 302 170 302 L342 302 C354 302 364 312 364 324 L364 342 L148 342 Z" fill="url(#vermilionGrad)"/>
+
+  <!-- Binding rings on calendar top -->
+  <rect x="200" y="286" width="16" height="32" rx="8" fill="#FAF6EE" stroke="#C84B31" stroke-width="6"/>
+  <rect x="296" y="286" width="16" height="32" rx="8" fill="#FAF6EE" stroke="#C84B31" stroke-width="6"/>
+
+  <!-- Subtle calendar day grid dots -->
+  <g fill="#D98A1A">
+    <circle cx="192" cy="366" r="8"/>
+    <circle cx="234" cy="366" r="8"/>
+    <circle cx="278" cy="366" r="8"/>
+    <circle cx="320" cy="366" r="8"/>
+    <circle cx="192" cy="392" r="8" fill-opacity="0.45"/>
+    <circle cx="234" cy="392" r="8" fill-opacity="0.45"/>
+    <circle cx="278" cy="392" r="8" fill="#C84B31"/>
+    <circle cx="320" cy="392" r="8" fill-opacity="0.45"/>
+  </g>
+
+  <!-- Crescent moon rising over the calendar -->
+  <circle cx="256" cy="200" r="70" fill="url(#vermilionGrad)" mask="url(#crescentMask)"/>
+  <!-- Small auspicious gold star inside crescent curve -->
+  <circle cx="288" cy="180" r="13" fill="url(#sunGrad)"/>
+</svg>
