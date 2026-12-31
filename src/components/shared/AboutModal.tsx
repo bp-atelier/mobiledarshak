@@ -9,7 +9,6 @@ import {
   Globe,
   Heart,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   WifiOff,
   X,
@@ -28,9 +27,6 @@ const BP_WEBSITE_URL = 'https://bp-atelier.github.io/';
 const BP_PAYEE_NAME = 'Bishal Poonia';
 const BP_UPI_ID = '7742059898@ptsbi';
 const BP_UPI_NOTE = 'Tip for Mobiledarshak';
-const BP_UPI_DEEP_LINK = `upi://pay?pa=${encodeURIComponent(BP_UPI_ID)}&pn=${encodeURIComponent(
-  BP_PAYEE_NAME,
-)}&tn=${encodeURIComponent(BP_UPI_NOTE)}&cu=INR`;
 const BP_BMC_URL = 'https://buymeacoffee.com/beeshoepew';
 
 export function AboutModal({ isOpen, onClose }: AboutModalProps) {
@@ -198,21 +194,23 @@ export function AboutModal({ isOpen, onClose }: AboutModalProps) {
             </div>
           </div>
 
-          {/* 2-col Action buttons */}
-          <div className="mt-3 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
-            <a
-              href={BP_UPI_DEEP_LINK}
-              className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold no-underline"
-              style={{ backgroundColor: 'var(--accent)', color: 'var(--surface)' }}
-            >
-              <Smartphone className="h-3.5 w-3.5 shrink-0" />
-              <span>{isHi ? 'UPI ऐप खोलें' : 'Open UPI App'}</span>
-            </a>
+          {/* Payment hint */}
+          <p
+            className="m-0 mt-2.5 text-center text-[11px] leading-relaxed"
+            style={{ color: 'var(--ink-muted)' }}
+          >
+            {isHi
+              ? 'भारत से हैं? किसी भी UPI ऐप से QR स्कैन करें, या UPI ID कॉपी करके Paytm / PhonePe / GPay / BHIM में पेस्ट करें। विदेश से या कार्ड/PayPal से भुगतान करने के लिए Buy Me a Coffee उपयोग करें।'
+              : 'In India? Scan with any UPI app, or copy the UPI ID and paste it in Paytm / PhonePe / GPay / BHIM. Outside India or paying by card/PayPal? Use Buy Me a Coffee.'}
+          </p>
+
+          {/* Buy Me a Coffee button */}
+          <div className="mt-2.5">
             <a
               href={BP_BMC_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold no-underline"
+              className="flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold no-underline"
               style={{
                 backgroundColor: 'var(--surface-elevated)',
                 borderColor: 'var(--border-strong)',
