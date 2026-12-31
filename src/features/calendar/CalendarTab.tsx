@@ -29,6 +29,7 @@ import { playPaperFlip, playTapTick, triggerHaptic } from '../../utils/soundHapt
 import { DayDetailSheet } from './DayDetailSheet';
 import { MonthBackSheet } from './MonthBackSheet';
 import { MonthGrid } from './MonthGrid';
+import { MonthYearPickerModal } from './MonthYearPickerModal';
 
 export interface CalendarTabProps {
   /** Controlled selected ISO date from App shell */
@@ -92,6 +93,7 @@ export function CalendarTab({
   const [isFlipped, setIsFlipped] = useState(false);
   const [selectedIso, setSelectedIso] = useState<string>(selectedDate || todayIso);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [localRefresh, setLocalRefresh] = useState(0);
   const [nowTick, setNowTick] = useState(() => new Date());
 
@@ -446,14 +448,28 @@ export function CalendarTab({
                   <ChevronLeft className="w-5 h-5" />
                 </button>
 
-                <div className="text-center min-w-0 px-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTapTick(soundOn);
+                    triggerHaptic(6, soundOn);
+                    setMonthPickerOpen(true);
+                  }}
+                  aria-label={
+                    isHi
+                      ? 'महीना और वर्ष चुनने के लिए टैप करें'
+                      : 'Tap to jump to any month and year'
+                  }
+                  className="text-center min-w-0 px-3 py-1 rounded-xl transition-transform active:scale-95 cursor-pointer"
+                  style={{ minHeight: 'auto', backgroundColor: 'transparent' }}
+                >
                   <h2 className="m-0 text-xl sm:text-2xl font-bold leading-tight truncate tabular-nums" style={{ color: 'var(--ink)' }}>
                     {dict.months.gregorian[viewMonth - 1]} {fmt(viewYear)}
                   </h2>
                   <p className="m-0 text-xs font-bold truncate" style={{ color: 'var(--accent)' }}>
                     {lunarMonthLabel} • {isHi ? rituInfo.nameHi : rituInfo.nameEn}
                   </p>
-                </div>
+                </button>
 
                 <button
                   type="button"
@@ -614,6 +630,25 @@ export function CalendarTab({
           onNoteChanged={handleNoteChanged}
         />
       </div>
+
+      {/* Quick Month & Year Jump Modal */}
+      <MonthYearPickerModal
+        isOpen={monthPickerOpen}
+        onClose={() => setMonthPickerOpen(false)}
+        selectedYear={viewYear}
+        selectedMonth={viewMonth}
+        todayYear={Number(todayIso.slice(0, 4))}
+        todayMonth={Number(todayIso.slice(5, 7))}
+        lang={lang}
+        numerals={numerals}
+        onSelect={(yr, mo) => {
+          playPaperFlip(soundOn);
+          triggerHaptic(8, soundOn);
+          setViewYear(yr);
+          setViewMonth(mo);
+          setIsFlipped(false);
+        }}
+      />
     </div>
   );
 }

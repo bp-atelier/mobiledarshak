@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Info, X } from 'lucide-react';
 import { getGlossaryEntry, type GlossaryTermKey } from '../../data/jargonGlossary';
 import { useSettings } from '../../store/useSettingsStore';
@@ -75,74 +76,77 @@ export function JargonTooltip({
         <Info style={{ width: iconSize, height: iconSize }} />
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          onClick={(event) => {
-            event.stopPropagation();
-            setOpen(false);
-          }}
-        >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />
-
-          {/* Crisp explanation card */}
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
           <div
-            className="relative w-full max-w-xs rounded-2xl border p-4 sm:max-w-sm"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--ink)',
-              boxShadow: 'var(--shadow-card)',
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            onClick={(event) => {
+              event.stopPropagation();
+              setOpen(false);
             }}
-            onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                {category && (
-                  <span
-                    className="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                    style={{
-                      backgroundColor: 'var(--accent-soft)',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    {isHi ? category.hi : category.en}
-                  </span>
-                )}
-                <h3 id={titleId} className="mt-1.5 text-base font-bold leading-snug">
-                  {primaryTerm}
-                  <span className="ml-2 text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
-                    {secondaryTerm}
-                  </span>
-                </h3>
+            {/* Backdrop */}
+            <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" />
+
+            {/* Crisp explanation card */}
+            <div
+              className="relative z-10 w-full max-w-xs rounded-2xl border p-4 sm:max-w-sm"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--ink)',
+                boxShadow: 'var(--shadow-card)',
+              }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  {category && (
+                    <span
+                      className="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                      style={{
+                        backgroundColor: 'var(--accent-soft)',
+                        color: 'var(--accent)',
+                      }}
+                    >
+                      {isHi ? category.hi : category.en}
+                    </span>
+                  )}
+                  <h3 id={titleId} className="mt-1.5 text-base font-bold leading-snug">
+                    {primaryTerm}
+                    <span className="ml-2 text-xs font-medium" style={{ color: 'var(--ink-muted)' }}>
+                      {secondaryTerm}
+                    </span>
+                  </h3>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label={isHi ? 'बंद करें' : 'Close'}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    color: 'var(--ink-muted)',
+                    minHeight: '28px',
+                    minWidth: '28px',
+                  }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label={isHi ? 'बंद करें' : 'Close'}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                style={{
-                  backgroundColor: 'var(--surface-muted)',
-                  color: 'var(--ink-muted)',
-                  minHeight: '28px',
-                  minWidth: '28px',
-                }}
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+              <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
+                {summary}
+              </p>
             </div>
-
-            <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--ink-secondary)' }}>
-              {summary}
-            </p>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

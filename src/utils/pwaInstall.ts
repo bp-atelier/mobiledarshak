@@ -14,6 +14,7 @@ export interface BeforeInstallPromptEvent extends Event {
 
 export interface PwaInstallSnapshot {
   isStandalone: boolean;
+  isAlreadyInstalled: boolean;
   isIos: boolean;
   canPromptNative: boolean;
   isDismissed: boolean;
@@ -21,11 +22,31 @@ export interface PwaInstallSnapshot {
 }
 
 const COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+const INSTALLED_STORAGE_KEY = 'mobiledarshak_pwa_installed';
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let listenerInitialized = false;
+let relatedAppInstalled = false;
 let cachedSnapshot: PwaInstallSnapshot | null = null;
 const listeners = new Set<() => void>();
+
+function readInstalledFlag(): boolean {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return false;
+  try {
+    return localStorage.getItem(INSTALLED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeInstalledFlag(): void {
+  if (typeof window === 'undefined' || typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(INSTALLED_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage errors.
+  }
+}
 
 function readDismissedAt(): number | null {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') {
@@ -108,13 +129,15 @@ export function isDismissedRecently(
 
 function computeSnapshot(): PwaInstallSnapshot {
   const isStandalone = isStandaloneMode();
+  const isAlreadyInstalled = isStandalone || relatedAppInstalled || readInstalledFlag();
   const isIos = isIosSafari();
   const dismissedAt = readDismissedAt();
   const isDismissed = isDismissedRecently(dismissedAt);
-  const canPromptNative = !isStandalone && deferredPrompt !== null;
+  const canPromptNative = !isStandalone && !isAlreadyInstalled && deferredPrompt !== null;
 
   return {
     isStandalone,
+    isAlreadyInstalled,
     isIos,
     canPromptNative,
     isDismissed,
@@ -143,8 +166,33 @@ export function initPwaInstallListener(): void {
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    relatedAppInstalled = true;
+    writeInstalledFlag();
     emitChange();
   });
+
+  // Best-effort check for already-installed related web apps on Chromium browsers.
+  try {
+    const nav = navigator as Navigator & {
+      getInstalledRelatedApps?: () => Promise<Array<{ platform?: string; url?: string }>>;
+    };
+    if (typeof nav.getInstalledRelatedApps === 'function') {
+      nav
+        .getInstalledRelatedApps()
+        .then((apps) => {
+          if (Array.isArray(apps) && apps.length > 0) {
+            relatedAppInstalled = true;
+            writeInstalledFlag();
+            emitChange();
+          }
+        })
+        .catch(() => {
+          // Silently ignore unsupported or denied calls.
+        });
+    }
+  } catch {
+    // Ignore errors.
+  }
 
   try {
     const mq = window.matchMedia?.('(display-mode: standalone)');

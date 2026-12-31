@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
   ArrowLeftRight,
@@ -6,10 +7,13 @@ import {
   Building2,
   CalendarPlus,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Eclipse,
   Search,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react';
 import { JargonTooltip } from '../../components/shared/JargonTooltip';
 import { getDict, formatNumeral } from '../../data/i18n';
@@ -141,11 +145,12 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
   const currentYear = Number(todayIso.slice(0, 4));
   const fmt = (val: string | number) => formatNumeral(val, settings.numerals);
 
-  const [subView, setSubView] = useState<FinderSubView>('vrats');
+  const [subView, setSubView] = useState<FinderSubView>('weekends');
   const [toast, setToast] = useState<string | null>(null);
 
   // ── 1. Vrats & Festivals state ──────────────────────────────────────────
   const [vratYear, setVratYear] = useState<number>(currentYear);
+  const [vratYearModalOpen, setVratYearModalOpen] = useState(false);
   const [vratFilter, setVratFilter] = useState<VratFilter>('all');
   const [vratSearch, setVratSearch] = useState('');
 
@@ -172,7 +177,7 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
 
   // ── 4. Long Weekends & Bank Holidays state ──────────────────────────────
   const [holidayYear, setHolidayYear] = useState<number>(currentYear);
-  const [bankFilter, setBankFilter] = useState<'all' | 'gazetted' | 'saturday'>('all');
+  const [bankFilter, setBankFilter] = useState<'all' | 'gazetted' | 'saturday'>('gazetted');
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -367,10 +372,10 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
   };
 
   const subViews: Array<{ id: FinderSubView; label: string; Icon: typeof Sparkles }> = [
+    { id: 'weekends', label: isHi ? 'छुट्टियाँ/बैंक' : 'Holidays', Icon: Building2 },
     { id: 'vrats', label: isHi ? 'व्रत व पर्व' : 'Vrats', Icon: Sparkles },
     { id: 'converter', label: isHi ? 'परिवर्तक' : 'Converter', Icon: ArrowLeftRight },
     { id: 'muhurat', label: isHi ? 'मुहूर्त/ग्रहण' : 'Muhurat', Icon: Sun },
-    { id: 'weekends', label: isHi ? 'छुट्टियाँ/बैंक' : 'Holidays', Icon: Building2 },
   ];
 
   return (
@@ -440,26 +445,52 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
               />
             </div>
 
-            <select
-              aria-label={dict.finder.yearLabel}
-              value={String(vratYear)}
-              onChange={(e) => {
-                tap();
-                setVratYear(Number(e.target.value));
-              }}
-              className="min-h-[42px] rounded-xl border px-2.5 text-sm font-semibold tabular-nums"
+            <div
+              className="flex shrink-0 items-center gap-0.5 rounded-xl border px-1"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
-                color: 'var(--ink)',
               }}
             >
-              {Array.from({ length: 151 }, (_, i) => 1950 + i).map((yr) => (
-                <option key={yr} value={String(yr)}>
-                  {fmt(yr)}
-                </option>
-              ))}
-            </select>
+              <button
+                type="button"
+                disabled={vratYear <= 1950}
+                onClick={() => {
+                  tap();
+                  setVratYear((y) => Math.max(1950, y - 1));
+                }}
+                aria-label={isHi ? 'पिछला वर्ष' : 'Previous year'}
+                className="flex h-8 w-7 items-center justify-center rounded-lg disabled:opacity-35 cursor-pointer"
+                style={{ color: 'var(--ink-secondary)', minHeight: 'auto' }}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  tap();
+                  setVratYearModalOpen(true);
+                }}
+                aria-label={dict.finder.yearLabel}
+                className="h-9 rounded-lg px-2 text-sm font-bold tabular-nums cursor-pointer"
+                style={{ color: 'var(--ink)', minHeight: 'auto' }}
+              >
+                {fmt(vratYear)}
+              </button>
+              <button
+                type="button"
+                disabled={vratYear >= 2100}
+                onClick={() => {
+                  tap();
+                  setVratYear((y) => Math.min(2100, y + 1));
+                }}
+                aria-label={isHi ? 'अगला वर्ष' : 'Next year'}
+                className="flex h-8 w-7 items-center justify-center rounded-lg disabled:opacity-35 cursor-pointer"
+                style={{ color: 'var(--ink-secondary)', minHeight: 'auto' }}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Filter Chips */}
@@ -1418,6 +1449,78 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
             </select>
           </div>
 
+          {/* Bank Holidays */}
+          <section className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold">{dict.bankHoliday.title}</h2>
+              <div className="flex gap-1">
+                {(
+                  [
+                    ['all', isHi ? 'सभी' : 'All'],
+                    ['gazetted', isHi ? 'त्योहार/राजपत्रित' : 'Holidays'],
+                    ['saturday', isHi ? 'शनिवार' : 'Saturdays'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      tap();
+                      setBankFilter(id);
+                    }}
+                    className="rounded-full border px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+                    style={{
+                      backgroundColor: bankFilter === id ? 'var(--accent)' : 'var(--surface)',
+                      borderColor: bankFilter === id ? 'var(--accent)' : 'var(--border)',
+                      color: bankFilter === id ? 'var(--surface)' : 'var(--ink-secondary)',
+                      minHeight: 'auto',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              {bankHolidays.map((bh, idx) => (
+                <button
+                  key={`${bh.isoDate}-${bh.nameEn}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    tap();
+                    onSelectDate?.(bh.isoDate);
+                  }}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">
+                      {isHi ? bh.nameHi : bh.nameEn}
+                    </div>
+                    <div className="text-xs tabular-nums" style={{ color: 'var(--ink-muted)' }}>
+                      {formatIsoPretty(bh.isoDate, settings.lang, settings.numerals)}
+                    </div>
+                  </div>
+                  <span
+                    className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                    style={{
+                      backgroundColor: bh.isSaturday
+                        ? 'var(--surface-muted)'
+                        : 'var(--accent-soft)',
+                      color: bh.isSaturday ? 'var(--ink-secondary)' : 'var(--accent)',
+                    }}
+                  >
+                    {bh.isSaturday ? (isHi ? 'बैंक शनि' : 'RBI Sat') : isHi ? 'बैंक बंद' : 'Closed'}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+
           {/* Long Weekends */}
           <section className="space-y-2">
             <h2 className="text-sm font-bold">{dict.longWeekend.title}</h2>
@@ -1491,79 +1594,124 @@ export function KhojTab({ onSelectDate, onDataChanged }: KhojTabProps) {
               })
             )}
           </section>
-
-          {/* Bank Holidays */}
-          <section className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold">{dict.bankHoliday.title}</h2>
-              <div className="flex gap-1">
-                {(
-                  [
-                    ['all', isHi ? 'सभी' : 'All'],
-                    ['gazetted', isHi ? 'त्योहार/राजपत्रित' : 'Holidays'],
-                    ['saturday', isHi ? 'शनिवार' : 'Saturdays'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => {
-                      tap();
-                      setBankFilter(id);
-                    }}
-                    className="rounded-full border px-2.5 py-1 text-[11px] font-semibold"
-                    style={{
-                      backgroundColor: bankFilter === id ? 'var(--accent)' : 'var(--surface)',
-                      borderColor: bankFilter === id ? 'var(--accent)' : 'var(--border)',
-                      color: bankFilter === id ? 'var(--surface)' : 'var(--ink-secondary)',
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              {bankHolidays.map((bh, idx) => (
-                <button
-                  key={`${bh.isoDate}-${bh.nameEn}-${idx}`}
-                  type="button"
-                  onClick={() => {
-                    tap();
-                    onSelectDate?.(bh.isoDate);
-                  }}
-                  className="flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left"
-                  style={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--border)',
-                  }}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold">
-                      {isHi ? bh.nameHi : bh.nameEn}
-                    </div>
-                    <div className="text-xs tabular-nums" style={{ color: 'var(--ink-muted)' }}>
-                      {formatIsoPretty(bh.isoDate, settings.lang, settings.numerals)}
-                    </div>
-                  </div>
-                  <span
-                    className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
-                    style={{
-                      backgroundColor: bh.isSaturday
-                        ? 'var(--surface-muted)'
-                        : 'var(--accent-soft)',
-                      color: bh.isSaturday ? 'var(--ink-secondary)' : 'var(--accent)',
-                    }}
-                  >
-                    {bh.isSaturday ? (isHi ? 'बैंक शनि' : 'RBI Sat') : isHi ? 'बैंक बंद' : 'Closed'}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </section>
         </div>
       )}
+
+      {/* Clean Year Picker Modal for Vrats (replaces 150-row dropdown) */}
+      {vratYearModalOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={dict.finder.yearLabel}
+            onClick={() => setVratYearModalOpen(false)}
+          >
+            <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" />
+            <div
+              className="relative z-10 w-full max-w-xs rounded-3xl border p-4"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--ink)',
+                boxShadow: 'var(--shadow-sheet)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="m-0 text-sm font-bold">{dict.finder.yearLabel}</h3>
+                <button
+                  type="button"
+                  onClick={() => setVratYearModalOpen(false)}
+                  aria-label={dict.app.close}
+                  className="flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    color: 'var(--ink-muted)',
+                    minHeight: 'auto',
+                  }}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 mb-3">
+                {Array.from({ length: 12 }, (_, i) => currentYear - 2 + i).map((yr) => {
+                  const selected = yr === vratYear;
+                  return (
+                    <button
+                      key={yr}
+                      type="button"
+                      onClick={() => {
+                        tap();
+                        setVratYear(yr);
+                        setVratYearModalOpen(false);
+                      }}
+                      className="h-10 rounded-xl border text-xs font-bold tabular-nums cursor-pointer"
+                      style={{
+                        backgroundColor: selected ? 'var(--accent)' : 'var(--surface-muted)',
+                        borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                        color: selected ? '#FFFFFF' : 'var(--ink)',
+                        minHeight: 'auto',
+                      }}
+                    >
+                      {fmt(yr)}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
+                <input
+                  type="number"
+                  min={1950}
+                  max={2100}
+                  defaultValue={vratYear}
+                  aria-label={isHi ? 'कोई वर्ष लिखें (1950–2100)' : 'Custom year (1950–2100)'}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      const val = Number((e.target as HTMLInputElement).value);
+                      if (Number.isFinite(val) && val >= 1950 && val <= 2100) {
+                        setVratYear(Math.round(val));
+                        setVratYearModalOpen(false);
+                      }
+                    }
+                  }}
+                  id="vrat-custom-year-input"
+                  className="h-9 flex-1 rounded-xl border px-3 text-sm font-semibold tabular-nums"
+                  style={{
+                    backgroundColor: 'var(--bg)',
+                    borderColor: 'var(--border)',
+                    color: 'var(--ink)',
+                    minHeight: 'auto',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById('vrat-custom-year-input') as HTMLInputElement | null;
+                    const val = Number(el?.value);
+                    if (Number.isFinite(val) && val >= 1950 && val <= 2100) {
+                      tap();
+                      setVratYear(Math.round(val));
+                      setVratYearModalOpen(false);
+                    }
+                  }}
+                  className="h-9 rounded-xl px-3.5 text-xs font-bold cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    color: '#FFFFFF',
+                    minHeight: 'auto',
+                  }}
+                >
+                  {isHi ? 'जाएँ' : 'Go'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {/* Subtle Toast */}
       {toast && (

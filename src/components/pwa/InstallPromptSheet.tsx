@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Download, PlusSquare, Share, ShieldCheck, WifiOff, X, Zap } from 'lucide-react';
+import {
+  CheckCircle2,
+  Download,
+  ExternalLink,
+  HelpCircle,
+  PlusSquare,
+  Share,
+  ShieldCheck,
+  WifiOff,
+  X,
+  Zap,
+} from 'lucide-react';
 import { getDict } from '../../data/i18n';
 import { useSettings } from '../../store/useSettingsStore';
 import { isDismissedRecently, usePwaInstall } from '../../utils/pwaInstall';
@@ -13,16 +24,25 @@ export interface InstallPromptSheetProps {
 
 export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPromptSheetProps) {
   const { settings, updateSettings } = useSettings();
-  const { isStandalone, isIos, canPromptNative, isDismissed, promptInstall, dismiss } =
-    usePwaInstall();
+  const {
+    isStandalone,
+    isAlreadyInstalled,
+    isIos,
+    canPromptNative,
+    isDismissed,
+    promptInstall,
+    dismiss,
+  } = usePwaInstall();
   const [autoVisible, setAutoVisible] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [showManualHelp, setShowManualHelp] = useState(false);
 
   const dict = getDict(settings.lang);
   const isHi = settings.lang === 'hi';
 
   const dismissedRecently = isDismissed || isDismissedRecently(settings.installPromptDismissedAt);
-  const eligibleForAuto = !isStandalone && !dismissedRecently && (canPromptNative || isIos);
+  const eligibleForAuto =
+    !isStandalone && !isAlreadyInstalled && !dismissedRecently && (canPromptNative || isIos);
 
   useEffect(() => {
     if (!eligibleForAuto) {
@@ -81,7 +101,19 @@ export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPrompt
       updateSettings({ installPromptDismissedAt: ts });
     }
     setAutoVisible(false);
+    setShowManualHelp(false);
     onClose?.();
+  };
+
+  const handleOpenInstalledApp = () => {
+    setAutoVisible(false);
+    setShowManualHelp(false);
+    onClose?.();
+    if (!isStandalone) {
+      // Open the app scope root so installed PWA link handling / launch can take over.
+      const launchUrl = new URL('./', window.location.href).toString();
+      window.open(launchUrl, '_blank', 'noopener,noreferrer') ?? (window.location.href = launchUrl);
+    }
   };
 
   const handleInstall = async () => {
@@ -99,7 +131,8 @@ export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPrompt
     }
   };
 
-  const showIosGuide = isIos && !canPromptNative;
+  const showIosGuide = isIos && !canPromptNative && !isAlreadyInstalled;
+  const isUnsupportedBrowser = !isStandalone && !isAlreadyInstalled && !canPromptNative && !isIos;
 
   return (
     <div
@@ -195,7 +228,7 @@ export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPrompt
             </div>
           </div>
 
-          {/* iOS 2-step guide OR native Chromium CTA */}
+          {/* iOS 2-step guide, already-installed badge, OR manual browser help */}
           {showIosGuide ? (
             <div
               className="mt-4 rounded-2xl border p-3.5"
@@ -227,27 +260,84 @@ export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPrompt
                 </span>
               </div>
             </div>
-          ) : isStandalone ? (
+          ) : isAlreadyInstalled ? (
             <div
-              className="mt-4 rounded-xl border px-3.5 py-2.5 text-center text-sm font-medium"
+              className="mt-4 flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-center text-sm font-medium"
               style={{
                 backgroundColor: 'var(--auspicious-soft)',
                 borderColor: 'var(--border)',
                 color: 'var(--auspicious)',
               }}
             >
-              {dict.installPrompt.alreadyInstalled}
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{dict.installPrompt.alreadyInstalled}</span>
+            </div>
+          ) : showManualHelp ? (
+            <div
+              className="mt-4 rounded-2xl border p-3.5 text-xs leading-relaxed"
+              style={{
+                backgroundColor: 'var(--surface-muted)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--ink-secondary)',
+              }}
+            >
+              <p className="m-0 font-bold" style={{ color: 'var(--ink)' }}>
+                {isHi ? 'इस ब्राउज़र में कैसे इंस्टॉल करें:' : 'How to install on this browser:'}
+              </p>
+              <p className="m-0 mt-1.5">
+                {isHi
+                  ? 'पूर्ण ऑफ़लाइन ऐप के लिए Chrome या Safari से खोलकर इंस्टॉल करें। अन्यथा, ऊपर दाईं ओर तीन-डॉट मेनू (⋮) दबाएँ → "Add to Home screen" चुनकर शॉर्टकट जोड़ें।'
+                  : 'For full PWA installation, open this page in Chrome or Safari. Otherwise, add a shortcut by tapping the three-dot menu (⋮) → "Add to Home screen".'}
+              </p>
             </div>
           ) : null}
 
           {/* Action Buttons */}
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row-reverse">
+          <div className="mt-4 flex flex-col gap-2">
+            {isAlreadyInstalled && (
+              <button
+                type="button"
+                onClick={handleOpenInstalledApp}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-opacity active:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--auspicious)',
+                  color: '#FFFFFF',
+                }}
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span>{isHi ? 'इंस्टॉल है, अभी खोलें' : 'Installed, open now'}</span>
+              </button>
+            )}
+
+            {isUnsupportedBrowser && (
+              <button
+                type="button"
+                onClick={() => setShowManualHelp((prev) => !prev)}
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-opacity active:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--accent)',
+                  color: 'var(--surface)',
+                }}
+              >
+                <HelpCircle className="h-4 w-4" />
+                <span>
+                  {showManualHelp
+                    ? isHi
+                      ? 'निर्देश छिपाएँ'
+                      : 'Hide install steps'
+                    : isHi
+                      ? 'कैसे इंस्टॉल करें'
+                      : 'How to install'}
+                </span>
+              </button>
+            )}
+
             {canPromptNative && (
               <button
                 type="button"
                 onClick={handleInstall}
                 disabled={installing}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-opacity active:opacity-90 disabled:opacity-60"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-opacity active:opacity-90 disabled:opacity-60 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--accent)',
                   color: 'var(--surface)',
@@ -257,10 +347,11 @@ export function InstallPromptSheet({ forceOpen = false, onClose }: InstallPrompt
                 <span>{installing ? dict.app.loading : dict.installPrompt.installButton}</span>
               </button>
             )}
+
             <button
               type="button"
               onClick={handleDismiss}
-              className="flex min-h-[44px] w-full items-center justify-center rounded-xl border px-4 text-sm font-medium transition-colors"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-xl border px-4 text-sm font-medium transition-colors cursor-pointer"
               style={{
                 backgroundColor: 'transparent',
                 borderColor: 'var(--border-strong)',

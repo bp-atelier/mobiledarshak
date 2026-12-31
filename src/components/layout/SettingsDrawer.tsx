@@ -676,7 +676,7 @@ export function SettingsDrawer({
                 }}
               >
                 <Info className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-                <span>{isHi ? 'परिचय एवं डेटा श्रेय' : 'About & Data Credits'}</span>
+                <span>{isHi ? 'मोबाइलदर्शक के बारे में' : 'About Mobiledarshak'}</span>
               </button>
             )}
           </section>

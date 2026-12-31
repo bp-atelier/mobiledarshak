@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useCallback, useMemo, useState, useTransition, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, useTransition, type ReactNode } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { BottomNav } from './components/layout/BottomNav';
 import { SettingsDrawer } from './components/layout/SettingsDrawer';
@@ -9,7 +9,7 @@ import { AboutModal } from './components/shared/AboutModal';
 import { CelestialModal } from './components/shared/CelestialModal';
 import { LocationPickerModal } from './components/shared/LocationPickerModal';
 import { ShareCardModal } from './components/shared/ShareCardModal';
-import { getDayPanchang } from './engine/panchangService';
+import { getDayPanchang, getMonthPanchang } from './engine/panchangService';
 import { CalendarTab } from './features/calendar/CalendarTab';
 import { getSettingsSnapshot, useSettings } from './store/useSettingsStore';
 import type { AppTab, DayPanchangSummary } from './types';
@@ -161,6 +161,78 @@ export default function App() {
     },
     [],
   );
+
+  // Preload secondary tab chunks + gently warm Panchang cache in idle time:
+  // current year first, then previous year, then next year.
+  useEffect(() => {
+    let cancelled = false;
+    const baseYear = Number(todayIso.slice(0, 4));
+    const currentMonth = Number(todayIso.slice(5, 7));
+
+    // Order months: current month's neighbors first, then rest of current year, prev year, next year.
+    const queue: Array<{ year: number; month: number }> = [];
+    for (let d = 1; d <= 12; d++) {
+      const m = ((currentMonth - 1 + d) % 12) + 1;
+      queue.push({ year: baseYear, month: m });
+    }
+    for (let m = 12; m >= 1; m--) {
+      queue.push({ year: baseYear - 1, month: m });
+    }
+    for (let m = 1; m <= 12; m++) {
+      queue.push({ year: baseYear + 1, month: m });
+    }
+
+    let timerId: number | null = null;
+    let idleId: number | null = null;
+
+    const scheduleNext = (fn: () => void, delayMs = 120) => {
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        const win = window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        };
+        if (typeof win.requestIdleCallback === 'function') {
+          idleId = win.requestIdleCallback(fn, { timeout: 1500 });
+        } else {
+          fn();
+        }
+      }, delayMs);
+    };
+
+    const runStep = () => {
+      if (cancelled || queue.length === 0) return;
+      const next = queue.shift()!;
+      try {
+        getMonthPanchang(next.year, next.month, settings.location, {
+          lunarSystem: settings.lunarSystem,
+          hijriOffset: settings.hijriOffset,
+        });
+      } catch {
+        // Ignore background preload errors.
+      }
+      if (!cancelled && queue.length > 0) {
+        scheduleNext(runStep, 180);
+      }
+    };
+
+    // Prefetch KhojTab chunk early so switching to Khoj feels instant.
+    scheduleNext(() => {
+      if (cancelled) return;
+      void import('./features/finder/KhojTab');
+      void import('./features/today/AajTab');
+      void import('./features/personal/ApneDinTab');
+      scheduleNext(runStep, 400);
+    }, 600);
+
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+      const win = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+    };
+  }, [todayIso, settings.location, settings.lunarSystem, settings.hijriOffset]);
 
   // Today's summary powers the live lunar icon in the persistent TopBar.
   const todaySummary = useMemo(() => {
