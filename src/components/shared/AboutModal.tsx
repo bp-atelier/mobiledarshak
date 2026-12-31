@@ -26,7 +26,7 @@ export interface AboutModalProps {
 
 const BP_WEBSITE_URL = 'https://bp-atelier.github.io/';
 const BP_PAYEE_NAME = 'Bishal Poonia';
-const BP_UPI_ID = '7742059898@PTYES';
+const BP_UPI_ID = '7742059898@ptsbi';
 const BP_UPI_NOTE = 'Tip for Mobiledarshak';
 const BP_UPI_DEEP_LINK = `upi://pay?pa=${encodeURIComponent(BP_UPI_ID)}&pn=${encodeURIComponent(
   BP_PAYEE_NAME,
